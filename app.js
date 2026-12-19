@@ -138,6 +138,7 @@
     share: (calId, email) => google.call(`/calendars/${enc(calId)}/acl`, {
       method: "POST", query: { sendNotifications: "true" }, body: { role: "writer", scope: { type: "user", value: email } },
     }),
+    acl: (calId) => google.call(`/calendars/${enc(calId)}/acl`).then((r) => r.items || []),
     async join(calId) {
       try { await this.call("/users/me/calendarList", { method: "POST", body: { id: calId } }); }
       catch (e) { if (e.status !== 409) throw e; } // 409 = already in your list
@@ -183,7 +184,8 @@
     return {
       async calendars() { return [{ id: "primary", primary: true }, { id: "shared", summary: CFG.SHARED_CALENDAR_NAME, accessRole: "owner" }]; },
       async createShared() { return "shared"; },
-      async share() {},
+      async share(c, email) { this._shared = [...(this._shared || []), email]; },
+      async acl() { return (this._shared || []).map((v) => ({ role: "writer", scope: { type: "user", value: v } })); },
       async join() {},
       async list(c, from, to) {
         return cals[key(c)].filter((e) => {
@@ -554,7 +556,8 @@
         <h3>Invite your partner</h3>
         ${owner || DEMO ? `
           <p class="muted small">Enter their Google (Gmail) address. They'll get edit access to "${esc(CFG.SHARED_CALENDAR_NAME)}", then open the invite link on their phone.</p>
-          <label>Partner's Gmail address<input type="email" name="partnerEmail" placeholder="name@gmail.com"></label>
+          <div id="sharedWith" class="small"></div>
+          <label>Partner's Gmail address<input type="email" name="partnerEmail" value="${esc(store.get("partnerEmail", ""))}" placeholder="name@gmail.com"></label>
           <button type="button" class="btn" id="inviteBtn">Share calendar &amp; get invite link</button>
           <div id="inviteOut"></div>` :
           `<p class="muted small">You joined a calendar your partner shared, so you're all set.</p>`}
@@ -569,13 +572,31 @@
       e.preventDefault();
       store.set("myName", f.myName.value.trim() || "Me");
       store.set("partnerName", f.partnerName.value.trim() || "Partner");
+      if (f.partnerEmail?.value.trim()) store.set("partnerEmail", f.partnerEmail.value.trim());
       closeSheet(); toast("Saved"); render();
     };
+
+    // Show who already has access to the shared calendar (from Google, so it's always accurate).
+    const showSharedWith = async () => {
+      const box = $("#sharedWith");
+      if (!box) return;
+      try {
+        const people = (await backend.acl(state.sharedId))
+          .filter((a) => a.scope?.type === "user" && a.role !== "owner" && a.scope.value !== store.get("email"))
+          .map((a) => a.scope.value);
+        box.innerHTML = people.length
+          ? `<p>✅ Shared with: <strong>${people.map(esc).join(", ")}</strong></p>`
+          : `<p class="muted">Not shared with anyone yet.</p>`;
+      } catch { box.innerHTML = ""; }
+    };
+    showSharedWith();
     $("#inviteBtn") && ($("#inviteBtn").onclick = async () => {
       const email = f.partnerEmail.value.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return toast("Please enter a valid email");
       try {
         await backend.share(state.sharedId, email);
+        store.set("partnerEmail", email);
+        showSharedWith();
         const link = `${redirectUri()}#join=${enc(state.sharedId)}&me=${enc(f.partnerName.value.trim())}&partner=${enc(f.myName.value.trim())}`;
         $("#inviteOut").innerHTML = `
           <p class="small">Shared! Send this link to your partner and have them open it on their phone:</p>
