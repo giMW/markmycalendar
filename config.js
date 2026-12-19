@@ -1,7 +1,7 @@
 // MarkmyCalendar settings. See README.md for how to get your Client ID.
 window.APP_CONFIG = {
   // From Google Cloud Console → APIs & Services → Credentials → OAuth client (Web application)
-  GOOGLE_CLIENT_ID: "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "99647728309-n8vn6vpn3jebi70jq8tmbnsdku7olmla.apps.googleusercontent.com",
 
   // Name of the Google calendar you both share. Shows up under this name on your iPhone too.
   SHARED_CALENDAR_NAME: "Our Calendar",
