@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MarkmyCalendar</title>
+  <meta name="theme-color" content="#2f6fdf">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Our Calendar">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="title">Our Calendar</h1>
+    <button id="settingsBtn" class="icon-btn" aria-label="Settings" hidden>⚙️</button>
+  </header>
+
+  <main id="main"></main>
+
+  <nav class="tabbar" id="tabbar" hidden>
+    <button data-view="upcoming" class="tab active">📋<span>Upcoming</span></button>
+    <button id="addBtn" class="add-btn" aria-label="Add appointment">＋</button>
+    <button data-view="month" class="tab">📅<span>Month</span></button>
+  </nav>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-panel" id="sheetPanel"></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

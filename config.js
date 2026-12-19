@@ -1,0 +1,14 @@
+// MarkmyCalendar settings. See README.md for how to get your Client ID.
+window.APP_CONFIG = {
+  // From Google Cloud Console → APIs & Services → Credentials → OAuth client (Web application)
+  GOOGLE_CLIENT_ID: "PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com",
+
+  // Name of the Google calendar you both share. Shows up under this name on your iPhone too.
+  SHARED_CALENDAR_NAME: "Our Calendar",
+
+  // First reminder, always added: 5 days before (in minutes).
+  FIRST_REMINDER_MINUTES: 5 * 24 * 60,
+
+  // Default second reminder for appointments with a time (in minutes). Can be changed per appointment.
+  DEFAULT_SECOND_REMINDER_MINUTES: 60,
+};
