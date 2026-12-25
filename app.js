@@ -2,7 +2,8 @@
  *
  * - Shared appointments live in one Google calendar ("Our Calendar") that both of you can edit.
  * - Private appointments live in each person's own main Google calendar, which only they see.
- * - Reminders are Google Calendar reminders, so they pop up on both phones without this app open.
+ * - Reminders are Google Calendar reminders, so they pop up without this app open. Google keeps them
+ *   private to each person, so the app turns them on separately in each person's account.
  * - Open with ?demo in the address to try the app with sample data and no sign-in.
  */
 (() => {
@@ -139,6 +140,7 @@
       method: "POST", query: { sendNotifications: "true" }, body: { role: "writer", scope: { type: "user", value: email } },
     }),
     acl: (calId) => google.call(`/calendars/${enc(calId)}/acl`).then((r) => r.items || []),
+    setDefaultReminders: (calId, defaultReminders) => google.call(`/users/me/calendarList/${enc(calId)}`, { method: "PATCH", body: { defaultReminders } }),
     async join(calId) {
       try { await this.call("/users/me/calendarList", { method: "POST", body: { id: calId } }); }
       catch (e) { if (e.status !== 409) throw e; } // 409 = already in your list
@@ -187,6 +189,7 @@
       async share(c, email) { this._shared = [...(this._shared || []), email]; },
       async acl() { return (this._shared || []).map((v) => ({ role: "writer", scope: { type: "user", value: v } })); },
       async join() {},
+      async setDefaultReminders() {},
       async list(c, from, to) {
         return cals[key(c)].filter((e) => {
           const s = e.start.dateTime ? new Date(e.start.dateTime) : parseYmd(e.start.date);
@@ -237,6 +240,36 @@
       ...priv.map((e) => normalize(e, "primary", true)),
       ...shared.map((e) => normalize(e, state.sharedId, false)),
     ].sort((a, b) => a.start - b.start || a.allDay - b.allDay);
+  }
+
+  // ---------- Reminders for appointments the other person added ----------
+  const popup = (minutes) => ({ method: "popup", minutes });
+  const ALL_DAY_SECOND = 15 * 60; // day before, 9 AM
+
+  // Once per person: give the shared calendar default reminders in this person's own account.
+  // Reminders they already chose in Google Calendar are left alone.
+  async function ensureDefaultReminders(shared) {
+    if (store.get("remindersFor") === shared.id) return;
+    try {
+      if (!shared.defaultReminders?.length) {
+        await backend.setDefaultReminders(shared.id, [popup(CFG.FIRST_REMINDER_MINUTES), popup(CFG.DEFAULT_SECOND_REMINDER_MINUTES)]);
+      }
+      store.set("remindersFor", shared.id);
+    } catch (e) { toast("Couldn't turn on reminders: " + e.message, 4000); }
+  }
+
+  // Calendar defaults may not cover all-day appointments, so set those one by one for this person.
+  // Repeating ones are skipped: changing a single date would split it from its series.
+  const remindersTried = new Set();
+  async function ensureAllDayReminders() {
+    const todo = state.events.filter((e) => !e.isPrivate && e.allDay && e.start > new Date()
+      && e.raw.reminders?.useDefault && !e.raw.recurringEventId && !remindersTried.has(e.id));
+    for (const e of todo) {
+      remindersTried.add(e.id);
+      try {
+        await backend.patch(e.calId, e.id, { reminders: { useDefault: false, overrides: [popup(CFG.FIRST_REMINDER_MINUTES), popup(ALL_DAY_SECOND)] } });
+      } catch (err) { console.warn("Couldn't set all-day reminder", err); }
+    }
   }
 
   // ---------- Screens ----------
@@ -383,6 +416,7 @@
     try {
       if (state.view === "month") await renderMonth();
       else await renderUpcoming();
+      ensureAllDayReminders();
     } catch (e) {
       main().innerHTML = `<section class="card center"><p>Couldn't load appointments.</p><p class="muted">${esc(e.message)}</p><button class="btn" id="retry">Try again</button></section>`;
       $("#retry").onclick = render;
@@ -412,7 +446,7 @@
     const startD = ev ? ev.start : (() => { const d = new Date(base); d.setHours(new Date().getHours() + 1, 0, 0, 0); return d; })();
     const endD = ev ? (ev.allDay ? startD : ev.end) : new Date(+startD + 3600000);
     const overrides = ev?.raw.reminders?.overrides || [];
-    const second = ev ? (overrides.find((o) => o.minutes !== CFG.FIRST_REMINDER_MINUTES)?.minutes ?? 0) : CFG.DEFAULT_SECOND_REMINDER_MINUTES;
+    const second = ev && !ev.raw.reminders?.useDefault ? (overrides.find((o) => o.minutes !== CFG.FIRST_REMINDER_MINUTES)?.minutes ?? 0) : CFG.DEFAULT_SECOND_REMINDER_MINUTES;
     const forWho = ev ? ev.forWho : myName();
     const people = [myName(), partnerName(), "Both"];
 
@@ -449,6 +483,7 @@
           <label id="secondRow">Second reminder
             <select name="second">${SECOND_REMINDERS.map(([m, t]) => `<option value="${m}" ${m === second ? "selected" : ""}>${t}</option>`).join("")}</select>
           </label>
+          <div class="muted small">These reminders are only for you. ${esc(partnerName())} gets their own for shared appointments.</div>
           <div id="allDayNote" class="muted small">All-day appointments also get a reminder the day before at 9 AM.</div>
         </div>
 
@@ -516,7 +551,7 @@
     if (d.allDay) {
       body.start = { date: d.date, dateTime: null, timeZone: null };
       body.end = { date: ymd(addDays(parseYmd(d.date), 1)), dateTime: null, timeZone: null };
-      overrides.push({ method: "popup", minutes: 15 * 60 }); // day before, 9 AM
+      overrides.push({ method: "popup", minutes: ALL_DAY_SECOND });
     } else {
       body.start = { dateTime: `${d.date}T${d.start}:00`, timeZone: tz, date: null };
       body.end = { dateTime: `${d.date}T${d.end}:00`, timeZone: tz, date: null };
@@ -612,7 +647,7 @@
       if (DEMO) { location.href = redirectUri(); return; }
       const t = store.get("token");
       if (t) fetch("https://oauth2.googleapis.com/revoke?token=" + enc(t.value), { method: "POST" }).catch(() => {});
-      ["token", "email", "sharedId", "sharedOwner"].forEach((k) => store.del(k));
+      ["token", "email", "sharedId", "sharedOwner", "remindersFor"].forEach((k) => store.del(k));
       location.href = redirectUri();
     };
   }
@@ -644,6 +679,7 @@
         state.sharedId = shared.id;
         store.set("sharedId", shared.id);
         if (!pending) store.set("sharedOwner", shared.accessRole === "owner");
+        ensureDefaultReminders(shared);
       }
       render();
     } catch (e) {

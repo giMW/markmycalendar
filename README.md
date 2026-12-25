@@ -4,7 +4,7 @@ A shared appointment calendar for two people. It works on iPhone and Android, in
 
 - **Shared** appointments go in a Google calendar called "Our Calendar" that you both can edit.
 - **Only me** appointments go in your own main Google calendar. Your partner can't see them.
-- **Reminders:** every appointment gets one 5 days before. Appointments with a time also get a second reminder (1 hour before by default, changeable per appointment). All-day ones get a second reminder the day before at 9 AM. Reminders come from Google and the phone's calendar, so they work even when the app is closed.
+- **Reminders:** every appointment gets one 5 days before. Appointments with a time also get a second reminder (1 hour before by default, changeable per appointment). All-day ones get a second reminder the day before at 9 AM. Google keeps reminders private to each person, so the app turns them on in each person's account the first time they open it. For appointments your partner added, you get 5 days and 1 hour before. For all-day ones your partner added, open the app once afterwards so it can set your reminders. Reminders come from Google and the phone's calendar, so they work even when the app is closed.
 
 Try it without any setup: open `index.html?demo` (see "Run it on your computer").
 
@@ -47,7 +47,7 @@ When signing in, Google shows a "Google hasn't verified this app" screen. That's
 1. Open the invite link you texted her **in Chrome**.
 2. Sign in with her Google account. She joins "Our Calendar" automatically.
 3. Chrome menu (⋮) → **Add to Home screen** → **Install**.
-4. For reminders: install the **Google Calendar** app if it isn't already there, signed in with the same Google account. Reminders pop up from there. (Samsung Calendar also works if her Google account is synced to it.)
+4. For reminders: install the **Google Calendar** app if it isn't already there, signed in with the same Google account. Allow notifications for it: phone **Settings → Apps → Calendar (Google) → Notifications → Allow**. In Google Calendar, tap ☰ and make sure "Our Calendar" is ticked. Reminders pop up from there. (Samsung Calendar also works if her Google account is synced to it.)
 
 ---
 
