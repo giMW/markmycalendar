@@ -1,9 +1,10 @@
 # MarkmyCalendar
 
-A shared appointment calendar for two people. It works on iPhone and Android, installs to the home screen, and stores everything in Google Calendar. Your iPhone Calendar app stays in sync both ways.
+A shared appointment calendar for a couple and their family. It works on iPhone and Android, installs to the home screen, and stores everything in Google Calendar. Your iPhone Calendar app stays in sync both ways.
 
-- **Shared** appointments go in a Google calendar called "Our Calendar" that you both can edit.
-- **Only me** appointments go in your own main Google calendar. Your partner can't see them.
+- **Us two** appointments go in a Google calendar called "Our Calendar" that you both can edit. (This choice is called **Shared** until you add a Family calendar.)
+- **Family** appointments go in a second calendar called "Our Family". Everyone you invite can see, add and change them. They can't see "Our Calendar".
+- **Only me** appointments go in your own main Google calendar. Nobody else can see them.
 - **Reminders:** every appointment gets one 5 days before. Appointments with a time also get a second reminder (1 hour before by default, changeable per appointment). All-day ones get a second reminder the day before at 9 AM. Google keeps reminders private to each person, so the app turns them on in each person's account the first time they open it. For appointments your partner added, you get 5 days and 1 hour before. For all-day ones your partner added, open the app once afterwards so it can set your reminders. Reminders come from Google and the phone's calendar, so they work even when the app is closed.
 
 Try it without any setup: open `index.html?demo` (see "Run it on your computer").
@@ -49,14 +50,24 @@ When signing in, Google shows a "Google hasn't verified this app" screen. That's
 3. Chrome menu (⋮) → **Add to Home screen** → **Install**.
 4. For reminders: install the **Google Calendar** app if it isn't already there, signed in with the same Google account. Allow notifications for it: phone **Settings → Apps → Calendar (Google) → Notifications → Allow**. In Google Calendar, tap ☰ and make sure "Our Calendar" is ticked. Reminders pop up from there. (Samsung Calendar also works if her Google account is synced to it.)
 
+### 5. Add your children or other family (optional)
+1. In [Google Cloud Console](https://console.cloud.google.com), go to **Google Auth Platform → Audience → Test users** and add each person's Gmail address.
+2. In the app, open ⚙️ **Settings → Family**. Type each name and Gmail address, then tap **Create Family calendar**.
+3. Tap **Share Family & get invite link** under each person, including your partner, and send each one their own link.
+4. **On iPhone:** open the link in **Safari**, sign in, then **Share → Add to Home Screen**. The home-screen app asks them to sign in again and may ask "Which one are you?". For reminders, add the Google account under **Settings → Apps → Calendar → Calendar Accounts**, turn on **Calendars**, and make sure "Our Family" is ticked in the Calendar app.
+5. **On Android:** open the link in **Chrome**, sign in, then ⋮ → **Add to Home screen**. For reminders, install **Google Calendar**, allow its notifications, and make sure "Our Family" is ticked.
+
+Don't edit the description of "Our Family" in Google Calendar. The app keeps everyone's names there.
+
 ---
 
 ## Using it
-- **＋** adds an appointment. Pick **Shared** or **Only me**, who it's for, the date and time.
+- **＋** adds an appointment. Pick **Us two**, **Family** or **Only me**, who it's for (one or more people), the date and time.
 - **Upcoming** lists the next 90 days. **Month** shows a calendar; tap a day to see it.
 - Tap an appointment to change or delete it.
-- Colors: blue is you, pink is your partner, green is both (names are set in Settings).
-- Your own private Google appointments also show (with 🔒). Your partner's private ones never do.
+- Colors: blue is always you, each other person has their own color, and green is for several people. Family appointments show 🏠.
+- Changing someone's name in Settings doesn't rename them on appointments you already added.
+- Your own private Google appointments also show (with 🔒). Other people's private ones never do.
 
 ## Run it on your computer
 ```

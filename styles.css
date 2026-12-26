@@ -53,10 +53,14 @@ main { max-width: 640px; margin: 0 auto; padding: 0 12px; }
 
 /* Colors per person */
 .c-me { --c: var(--me); }
-.c-partner { --c: var(--partner); }
+.c-p0 { --c: var(--partner); }
+.c-p1 { --c: #d97b1f; }
+.c-p2 { --c: #8456d6; }
+.c-p3 { --c: #1593a8; }
+.c-p4 { --c: #9a6b3f; }
 .c-both { --c: var(--both); }
 
-.legend { display: flex; gap: 14px; justify-content: center; font-size: 14px; color: var(--muted); padding: 4px 0 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; font-size: 14px; color: var(--muted); padding: 4px 0 2px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 5px; }
 
 .day-head { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; }
@@ -144,6 +148,18 @@ label.check input { width: 22px; height: 22px; margin: 0; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span { display: block; text-align: center; padding: 10px; border-radius: 9px; color: var(--text); cursor: pointer; }
 .seg input:checked + span { background: var(--me); color: #fff; font-weight: 600; }
+
+fieldset { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+legend { padding: 0; font-size: 15px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chips label { margin: 0; position: relative; }
+.chips input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chips span { display: block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); }
+.chips input:checked + span { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+.chips input:focus-visible + span, .seg input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.person { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 2px; margin: 12px 0; }
+.person label:first-child { margin-top: 0; }
 
 .reminders { background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
 .reminders label { margin-bottom: 4px; }

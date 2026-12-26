@@ -6,6 +6,9 @@ window.APP_CONFIG = {
   // Name of the Google calendar you both share. Shows up under this name on your iPhone too.
   SHARED_CALENDAR_NAME: "Our Calendar",
 
+  // Name of the second calendar, for the whole family. (Google has its own calendar called just "Family".)
+  FAMILY_CALENDAR_NAME: "Our Family",
+
   // First reminder, always added: 5 days before (in minutes).
   FIRST_REMINDER_MINUTES: 5 * 24 * 60,
 
