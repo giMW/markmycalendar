@@ -1,1 +1,5 @@
 .claude/
+
+card-reader/node_modules/
+card-reader/.wrangler/
+card-reader/.dev.vars

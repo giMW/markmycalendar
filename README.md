@@ -59,10 +59,34 @@ When signing in, Google shows a "Google hasn't verified this app" screen. That's
 
 Don't edit the description of "Our Family" in Google Calendar. The app keeps everyone's names there.
 
+### 6. Photos of appointment cards (optional)
+The app can fill in an appointment from a photo of the card. A small helper in the `card-reader` folder sends the photo to Claude, an AI service. The helper runs on Cloudflare's free plan. Claude is pay-as-you-go: roughly 2 cents per photo.
+
+You need [Node.js](https://nodejs.org) 22.19 or newer on your computer.
+
+1. At https://platform.claude.com, create an account (separate from claude.ai) and buy a small amount of credit under **Billing**. Leave auto-reload off, so it can never spend more than you put in. Then create a key under **API keys**.
+2. Create a free account at https://dash.cloudflare.com/sign-up.
+3. In a terminal, in the `card-reader` folder, run these one at a time:
+   ```
+   npm install
+   npx wrangler login
+   npx wrangler deploy
+   npx wrangler secret put ANTHROPIC_API_KEY
+   ```
+   `login` opens your browser. The first `deploy` may ask you to pick a name for your web address. The last one asks for the key: paste it there and nowhere else. Never put it in `config.js`, because that file is public.
+4. `deploy` prints an address ending in `.workers.dev`. Put it in `config.js` as `CARD_READER_URL` and upload `config.js` to GitHub.
+
+If you made your own copy of this app, first change `GOOGLE_CLIENT_ID` and `ALLOWED_ORIGINS` in `card-reader/wrangler.jsonc` to yours.
+
+Only people on your Google **Test users** list can use the card reader. If you ever publish the Google app (leave Testing mode), anyone could sign in and use your credit, so clear `CARD_READER_URL` and run `npx wrangler delete` first.
+
+**Privacy:** the photo goes through your Cloudflare helper to Anthropic, the company that runs Claude. The helper doesn't store it. Anthropic keeps requests to this model for 30 days. Cards can show health details, so don't photograph anything you aren't comfortable sending.
+
 ---
 
 ## Using it
 - **＋** adds an appointment. Pick **Us two**, **Family** or **Only me**, who it's for (one or more people), the date and time.
+- In a new appointment, **📷 Fill in from a photo of a card** reads a card, letter or screenshot. Check the details before you tap **Save**: it can misread handwriting. If the card lists several appointments, they come up one after another.
 - **Upcoming** lists the next 90 days. **Month** shows a calendar; tap a day to see it.
 - Tap an appointment to change or delete it.
 - Colors: blue is always you, each other person has their own color, and green is for several people. Family appointments show 🏠.
@@ -78,4 +102,4 @@ Then open http://localhost:8080/?demo (sample data) or http://localhost:8080/ (r
 ## Good to know
 - Sign-in lasts an hour, then renews itself in the background with a quick redirect.
 - To change the shared calendar's name, edit `SHARED_CALENDAR_NAME` in `config.js` **before** first setup.
-- Planned next: snap a photo of an appointment card to fill in the details automatically.
+- If the card reader stops working, check your credit at https://platform.claude.com. To see its errors, run `npx wrangler tail` in the `card-reader` folder.

@@ -225,6 +225,52 @@
 
   const backend = DEMO ? demo : google;
 
+  // ---------- Reading appointment cards ----------
+  const CARD_READER = CFG.CARD_READER_URL;
+
+  // Shrinks a photo so it uploads quickly. Cards stay easy to read at this size.
+  async function shrinkPhoto(file, longest = 1568) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      try { await img.decode(); } catch { throw new Error("That file isn't a photo this phone can open"); }
+      const scale = Math.min(1, longest / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; // screenshots can be see-through
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  // Returns the appointments found on a card. Nothing is saved until the person taps Save.
+  async function readCard(file) {
+    const image = await shrinkPhoto(file);
+    if (DEMO) {
+      const on = (n) => ymd(addDays(new Date(), n));
+      const card = { title: "Physical therapy", person: null, end: null, location: "Lakeside Clinic, 12 Main St", notes: "With Dr. Lee\nWear loose clothing" };
+      return [{ ...card, date: on(8), start: "10:30", unsure: null }, { ...card, date: on(15), start: "14:00", unsure: "The card doesn't say AM or PM." }];
+    }
+    let r;
+    try {
+      r = await fetch(CARD_READER, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + store.get("token")?.value, "Content-Type": "application/json" },
+        body: JSON.stringify({ image, today: ymd(new Date()), language: navigator.language }),
+        signal: AbortSignal.timeout(90000),
+      });
+    } catch (e) {
+      throw new Error(e.name === "TimeoutError" ? "Reading the card took too long. Try again." : "Couldn't reach the card reader. Check your connection.");
+    }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "The card reader isn't working right now");
+    return data.appointments || [];
+  }
+
   // ---------- App state ----------
   const state = {
     view: "upcoming",
@@ -469,9 +515,10 @@
   // ---------- Add / edit appointment ----------
   const SECOND_REMINDERS = [[30, "30 minutes before"], [60, "1 hour before"], [120, "2 hours before"], [1440, "1 day before"], [0, "No second reminder"]];
 
-  function openEditor(ev) {
+  // cards: appointments read from a photo that are still to be added, with the first one shown now.
+  function openEditor(ev, cards = [], cardCount = cards.length) {
     // Renew sign-in before typing, so an expired session can't lose the form.
-    if (!DEMO && !tokenValid(10 * 60 * 1000)) return signIn(true);
+    if (!DEMO && !cards.length && !tokenValid(10 * 60 * 1000)) return signIn(true);
 
     const isNew = !ev;
     const base = state.view === "month" ? state.selectedDay : new Date();
@@ -495,6 +542,9 @@
           <h2>${isNew ? "New appointment" : "Edit appointment"}</h2>
           <button type="submit" class="link strong">Save</button>
         </div>
+        ${isNew && (CARD_READER || DEMO) ? `
+          <label class="btn photo" id="photoBtn"><span>📷 Fill in from a photo of a card</span><input type="file" accept="image/*" id="photo"></label>
+          <div id="cardNote" class="card-note" role="status" hidden></div>` : ""}
         <label>What<input name="title" required value="${esc(ev?.title)}" placeholder="e.g. Dentist"></label>
 
         <div class="seg" role="radiogroup" aria-label="Who can see it">
@@ -534,6 +584,7 @@
       $("#secondRow").hidden = allDay;
       $("#allDayNote").hidden = !allDay;
       $("#forRow").hidden = f.vis.value === "private";
+      f.start.required = f.end.required = !allDay;
     };
     const group = () => [...(groups[f.vis.value] || []), ...unknown];
     const drawChips = () => {
@@ -543,13 +594,69 @@
     drawChips();
     f.allDay.onchange = sync;
     f.querySelectorAll("[name=vis]").forEach((r) => (r.onchange = () => { sync(); drawChips(); }));
-    f.start.onchange = () => {
+    const startChanged = () => {
+      if (!f.start.value) return;
       // Keep the same length when the start time moves.
       const [h, m] = f.start.value.split(":").map(Number);
       const d = new Date(2000, 0, 1, h, m + 60);
       if (f.end.value <= f.start.value) f.end.value = hm(d);
     };
+    f.start.onchange = startChanged;
     sync();
+
+    // Puts what was read from a card into the form, for the person to check.
+    const fillFromCard = () => {
+      const card = cards[0];
+      f.title.value = card.title || "";
+      f.location.value = card.location || "";
+      f.notes.value = card.notes || "";
+      f.allDay.checked = false;
+      // Anything the card doesn't say is left empty, so it can't be saved by mistake.
+      f.date.value = card.date || "";
+      f.start.value = card.start || "";
+      f.end.value = card.end || "";
+      startChanged();
+      sync();
+      // Tick the person named on the card, if it's someone in the list.
+      const words = (card.person || "").toLowerCase().split(/[^\p{L}\p{N}'-]+/u);
+      const named = group().filter((p) => words.includes(p.toLowerCase()));
+      if (named.length === 1) { picked.clear(); picked.add(named[0]); drawChips(); }
+
+      const missing = [!f.date.value && "date", !f.start.value && "time"].filter(Boolean).join(" and ");
+      const note = $("#cardNote");
+      note.innerHTML = `
+        ${cardCount > 1 ? `<strong>Appointment ${cardCount - cards.length + 1} of ${cardCount} on this card</strong>` : ""}
+        <div>Please check the details, then tap Save.</div>
+        ${missing ? `<div>⚠️ No ${missing} found. Please fill it in.</div>` : ""}
+        ${card.unsure ? `<div>⚠️ ${esc(card.unsure)}</div>` : ""}
+        ${cards.length > 1 ? `<button type="button" class="link" id="skipCard">Skip this one</button>` : ""}`;
+      note.hidden = false;
+      $("#photoBtn").hidden = cardCount > 1;
+      if (cards.length > 1) $("#skipCard").onclick = nextCard;
+    };
+    const nextCard = () => { openEditor(null, cards.slice(1), cardCount); $("#sheetPanel").scrollTop = 0; };
+
+    if (cards.length) fillFromCard();
+    if ($("#photo")) $("#photo").onchange = async (e) => {
+      const input = e.target, file = input.files[0];
+      if (!file) return;
+      const label = $("#photoBtn span"), was = label.textContent;
+      const save = f.querySelector("[type=submit]");
+      label.textContent = "Reading the card…";
+      input.disabled = save.disabled = true;
+      $("#cardNote").hidden = true;
+      let error;
+      try {
+        const found = await readCard(file);
+        if (!found.length) throw new Error("No appointment found in that photo. Try again closer up, in good light.");
+        if (f.isConnected && !$("#sheet").hidden) { cards = found; cardCount = found.length; fillFromCard(); }
+      } catch (err) { error = err; }
+      if (!f.isConnected || $("#sheet").hidden) return; // closed while reading
+      label.textContent = was;
+      input.disabled = save.disabled = false;
+      input.value = ""; // lets the same photo be picked again
+      if (error) toast(error.message, 5000);
+    };
 
     f.onsubmit = async (e) => {
       e.preventDefault();
@@ -568,8 +675,9 @@
       f.querySelector("[type=submit]").disabled = true;
       try {
         await saveEvent(ev, data);
-        closeSheet();
         toast(isNew ? "Appointment added" : "Saved");
+        if (cards.length > 1) nextCard();
+        else closeSheet();
         render();
       } catch (err) {
         toast("Couldn't save: " + err.message, 4000);

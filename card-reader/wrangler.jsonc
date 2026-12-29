@@ -1,0 +1,13 @@
+{
+  // Cloudflare Worker that reads appointment cards. Setup steps are in ../README.md, step 6.
+  "name": "markmycalendar-card-reader",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Must match GOOGLE_CLIENT_ID in ../config.js. Only sign-ins from that app are accepted.
+    "GOOGLE_CLIENT_ID": "99647728309-n8vn6vpn3jebi70jq8tmbnsdku7olmla.apps.googleusercontent.com",
+    // Websites allowed to use this, separated by commas. The localhost one is for testing on a computer.
+    "ALLOWED_ORIGINS": "https://gimw.github.io,http://localhost:8080"
+  }
+  // The Claude API key is not kept here. Store it with: npx wrangler secret put ANTHROPIC_API_KEY
+}

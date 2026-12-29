@@ -14,4 +14,7 @@ window.APP_CONFIG = {
 
   // Default second reminder for appointments with a time (in minutes). Can be changed per appointment.
   DEFAULT_SECOND_REMINDER_MINUTES: 60,
+
+  // Reads photos of appointment cards (README step 6). Leave empty to hide the photo button.
+  CARD_READER_URL: "https://markmycalendar-card-reader.markmycalendar-card-reader.workers.dev",
 };

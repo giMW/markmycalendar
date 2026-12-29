@@ -144,8 +144,8 @@ label.check input { width: 22px; height: 22px; margin: 0; }
 .row label { flex: 1; }
 
 .seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 14px 0; }
-.seg label { flex: 1; margin: 0; }
-.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { flex: 1; margin: 0; position: relative; }
+.seg input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .seg span { display: block; text-align: center; padding: 10px; border-radius: 9px; color: var(--text); cursor: pointer; }
 .seg input:checked + span { background: var(--me); color: #fff; font-weight: 600; }
 
@@ -160,6 +160,11 @@ legend { padding: 0; font-size: 15px; color: var(--muted); }
 
 .person { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 2px; margin: 12px 0; }
 .person label:first-child { margin-top: 0; }
+
+.btn.photo { position: relative; text-align: center; color: var(--text); font-size: 17px; }
+.btn.photo input { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.btn.photo:focus-within { outline: 2px solid var(--me); outline-offset: 2px; }
+.card-note { background: color-mix(in srgb, var(--me) 12%, var(--card)); border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
 
 .reminders { background: var(--card); border-radius: 12px; padding: 12px 14px; margin: 16px 0; }
 .reminders label { margin-bottom: 4px; }
