@@ -39,6 +39,7 @@
   const sameDay = (a, b) => ymd(a) === ymd(b);
   const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
   const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const fullFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
   const monthFmt = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -628,6 +629,7 @@
         ${cardCount > 1 ? `<strong>Appointment ${cardCount - cards.length + 1} of ${cardCount} on this card</strong>` : ""}
         <div>Please check the details, then tap Save.</div>
         ${missing ? `<div>⚠️ No ${missing} found. Please fill it in.</div>` : ""}
+        ${f.date.value && f.date.value < ymd(new Date()) ? `<div>⚠️ ${esc(fullFmt.format(parseYmd(f.date.value)))} is in the past. Is that right?</div>` : ""}
         ${card.unsure ? `<div>⚠️ ${esc(card.unsure)}</div>` : ""}
         ${cards.length > 1 ? `<button type="button" class="link" id="skipCard">Skip this one</button>` : ""}`;
       note.hidden = false;
@@ -675,7 +677,9 @@
       f.querySelector("[type=submit]").disabled = true;
       try {
         await saveEvent(ev, data);
-        toast(isNew ? "Appointment added" : "Saved");
+        // Upcoming only shows today onwards, so say where a past one went.
+        if (data.date < ymd(new Date())) toast(`Saved for ${fullFmt.format(parseYmd(data.date))}, which is in the past. Find it under Month.`, 6000);
+        else toast(isNew ? "Appointment added" : "Saved");
         if (cards.length > 1) nextCard();
         else closeSheet();
         render();
